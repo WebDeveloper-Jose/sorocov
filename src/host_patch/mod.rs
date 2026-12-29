@@ -261,6 +261,24 @@ mod tests {
         assert_eq!(conflicting_flag(&args(&["--offline", "-q"])), None);
     }
 
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("sorocov-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn the_cache_stamp_ignores_the_sorocov_version() {
+        assert!(!stamp().contains(env!("CARGO_PKG_VERSION")));
+        let dir = scratch("stamp");
+        std::fs::write(dir.join(MARKER), stamp()).unwrap();
+        assert!(is_current(&dir));
+        std::fs::write(dir.join(MARKER), "sorocov 0.0.9 (lints allowed)\n").unwrap();
+        assert!(!is_current(&dir));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn reports_a_missing_anchor() {
         assert!(patch_source("fn f() {}").is_err());
