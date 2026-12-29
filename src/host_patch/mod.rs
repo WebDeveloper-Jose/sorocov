@@ -222,14 +222,17 @@ pub fn run_tests(run: &TestRun) -> Result<bool> {
         );
         return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, msg).into());
     }
-    let work = run.workspace.join("target").join("sorocov");
-    let host = prepare_patched_host(run.workspace, &work.join("host"))?;
+    // Tests run where the user pointed us; the lock file, the patched
+    // host and the build live at the workspace root.
+    let root = workspace_root(run.workspace)?;
+    let work = root.join("target").join("sorocov");
+    let host = prepare_patched_host(&root, &work.join("host"))?;
     if let Some(parent) = run.events.parent() {
         std::fs::create_dir_all(parent)?;
     }
     std::fs::write(run.events, "")?;
 
-    let lock_path = run.workspace.join("Cargo.lock");
+    let lock_path = root.join("Cargo.lock");
     let lock = std::fs::read(&lock_path)?;
     let host_path = host.to_string_lossy().replace('\\', "/");
     let mut cmd = Command::new("cargo");
