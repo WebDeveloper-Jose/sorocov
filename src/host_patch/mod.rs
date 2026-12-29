@@ -174,6 +174,16 @@ pub struct TestRun<'a> {
 /// Runs `cargo test` with the patched host and returns whether it passed.
 /// `Cargo.lock` is restored even if the run fails.
 pub fn run_tests(run: &TestRun) -> Result<bool> {
+    if let Some(flag) = conflicting_flag(run.cargo_args) {
+        // An I/O "invalid input" error, so the CLI treats it like any other
+        // bad argument.
+        let msg = format!(
+            "`{flag}` can't be used with `sorocov test`: pointing cargo at the patched \
+             soroban-env-host changes Cargo.lock for the length of the run (it is restored \
+             afterwards). Check the lock file with a separate `cargo test {flag}`."
+        );
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, msg).into());
+    }
     let work = run.workspace.join("target").join("sorocov");
     let host = prepare_patched_host(run.workspace, &work.join("host"))?;
     if let Some(parent) = run.events.parent() {
