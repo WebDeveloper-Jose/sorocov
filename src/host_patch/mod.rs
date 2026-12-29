@@ -115,6 +115,31 @@ fn copy_dir(from: &Path, to: &Path) -> Result<()> {
     Ok(())
 }
 
+/// The directory that holds `Cargo.lock`: `dir` itself, or the workspace
+/// root `cargo locate-project --workspace` finds from it.
+pub fn workspace_root(dir: &Path) -> Result<PathBuf> {
+    if dir.join("Cargo.lock").is_file() {
+        return Ok(dir.to_path_buf());
+    }
+    let out = Command::new("cargo")
+        .args(["locate-project", "--workspace", "--message-format", "plain"])
+        .current_dir(dir)
+        .output()
+        .context("running cargo locate-project")?;
+    if !out.status.success() {
+        bail!(
+            "{} isn't inside a cargo workspace: {}",
+            dir.display(),
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
+    }
+    let manifest = PathBuf::from(String::from_utf8_lossy(&out.stdout).trim());
+    manifest
+        .parent()
+        .map(Path::to_path_buf)
+        .context("cargo locate-project printed an empty path")
+}
+
 /// What the marker file in a patched copy holds: a hash of everything
 /// sorocov changes in the copy. A sorocov upgrade that doesn't change the
 /// patch keeps the copy and its build, which saves minutes.
