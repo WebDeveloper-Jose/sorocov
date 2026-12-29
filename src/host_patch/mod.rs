@@ -266,6 +266,7 @@ pub fn run_tests(run: &TestRun) -> Result<bool> {
     }
     let status = cmd.status().context("running cargo test");
     std::fs::write(&lock_path, lock).context("restoring Cargo.lock")?;
+    let _ = std::fs::remove_file(&backup);
     Ok(status?.success())
 }
 
