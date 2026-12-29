@@ -157,6 +157,14 @@ pub fn prepare_patched_host(workspace: &Path, dir: &Path) -> Result<PathBuf> {
     Ok(dest)
 }
 
+/// Cargo flags that refuse any `Cargo.lock` change. Pointing cargo at the
+/// patched host changes the lock file for the length of the run.
+fn conflicting_flag(args: &[String]) -> Option<&str> {
+    args.iter()
+        .map(String::as_str)
+        .find(|a| matches!(*a, "--locked" | "--frozen"))
+}
+
 pub struct TestRun<'a> {
     pub workspace: &'a Path,
     pub events: &'a Path,
