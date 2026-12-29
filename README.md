@@ -25,7 +25,7 @@ You can't add coverage from outside the engine either: wasmi, the interpreter So
 
 ## Quick start
 
-Add a coverage profile to your workspace `Cargo.toml`:
+Add a coverage profile to your workspace `Cargo.toml` ([docs/build-profile.md](docs/build-profile.md) explains each line):
 
 ```toml
 [profile.coverage]
