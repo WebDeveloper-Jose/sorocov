@@ -315,6 +315,15 @@ mod tests {
     }
 
     #[test]
+    fn finds_the_workspace_root_from_a_member() {
+        let root = workspace_root(Path::new("examples/counter-tests")).unwrap();
+        assert_eq!(
+            std::fs::canonicalize(root).unwrap(),
+            std::fs::canonicalize("examples").unwrap()
+        );
+    }
+
+    #[test]
     fn reports_a_missing_anchor() {
         assert!(patch_source("fn f() {}").is_err());
     }
