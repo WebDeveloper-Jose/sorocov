@@ -115,6 +115,20 @@ fn copy_dir(from: &Path, to: &Path) -> Result<()> {
     Ok(())
 }
 
+/// What the marker file in a patched copy holds: a hash of everything
+/// sorocov changes in the copy. A sorocov upgrade that doesn't change the
+/// patch keeps the copy and its build, which saves minutes.
+fn stamp() -> String {
+    use sha2::{Digest, Sha256};
+    let h = Sha256::digest(format!("{SNIPPET}\n#![allow(warnings)]\n").as_bytes());
+    format!("sorocov patch {}\n", hex::encode(&h[..8]))
+}
+
+/// True when `dest` is a patched copy made with the current patch.
+fn is_current(dest: &Path) -> bool {
+    std::fs::read_to_string(dest.join(MARKER)).is_ok_and(|s| s == stamp())
+}
+
 /// Makes (or reuses) a patched copy of the host under `dir` and returns
 /// its path.
 pub fn prepare_patched_host(workspace: &Path, dir: &Path) -> Result<PathBuf> {
@@ -122,8 +136,7 @@ pub fn prepare_patched_host(workspace: &Path, dir: &Path) -> Result<PathBuf> {
         .with_context(|| format!("reading {}/Cargo.lock", workspace.display()))?;
     let version = locked_host_version(&lock)?;
     let dest = dir.join(format!("soroban-env-host-{version}"));
-    let stamp = format!("sorocov {} (lints allowed)\n", env!("CARGO_PKG_VERSION"));
-    if std::fs::read_to_string(dest.join(MARKER)).ok().as_deref() == Some(stamp.as_str()) {
+    if is_current(&dest) {
         return Ok(dest);
     }
     let source = match find_registry_source(&version) {
@@ -153,7 +166,7 @@ pub fn prepare_patched_host(workspace: &Path, dir: &Path) -> Result<PathBuf> {
     let lib = dest.join("src/lib.rs");
     let source = std::fs::read_to_string(&lib)?;
     std::fs::write(&lib, format!("#![allow(warnings)]\n{source}"))?;
-    std::fs::write(dest.join(MARKER), stamp)?;
+    std::fs::write(dest.join(MARKER), stamp())?;
     Ok(dest)
 }
 
