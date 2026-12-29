@@ -25,3 +25,47 @@ The file was built without line tables, or they were stripped. Build with the `c
 ### `parsing the WASM module`
 
 The file isn't a WASM module (check the path), or it uses a feature walrus can't read. Please open an issue with the contract.
+
+## `sorocov test`
+
+### `Cargo.lock has no soroban-env-host`
+
+Run `sorocov test` in (or with `--workspace` pointing at) the workspace that holds the tests, and make sure it depends on soroban-sdk. Run `cargo generate-lockfile` if there's no lock file yet.
+
+### `Cargo.lock has several soroban-env-host versions`
+
+Two soroban-sdk major versions ended up in one workspace. sorocov patches one host, so align the versions (`cargo tree -i soroban-env-host` shows who pulls in which).
+
+### `this soroban-env-host version doesn't have the code sorocov patches`
+
+The host's event handling changed in a version sorocov doesn't know yet. `sorocov --version` lists the versions it has been checked against. Please open an issue with the version from `Cargo.lock`.
+
+### `soroban-env-host X isn't in the cargo registry cache`
+
+sorocov copies the host's source from `~/.cargo/registry`. Run `cargo fetch` in the workspace (sorocov tries this itself) and check that you're online, or that `CARGO_HOME` points at the right place.
+
+### `` `--locked` can't be used with `sorocov test` ``
+
+The patch changes `Cargo.lock` while the tests run. Leave `--locked`/`--frozen` out of the coverage run and check the lock file in a separate step.
+
+### `restored Cargo.lock from an interrupted sorocov run`
+
+Not an error: a previous run was stopped before it could restore `Cargo.lock`, and this run put it back.
+
+### `cargo test failed`
+
+A test failed. The coverage events up to that point are still in `target/sorocov/events.jsonl`, so you can still run `sorocov report`.
+
+## `sorocov report`
+
+### `warning: no counter events for <map>`
+
+The tests didn't run the instrumented file. Check that `contractimport!` points at the coverage build, that you instrumented it before building the tests, and that you passed `target/sorocov/events.jsonl` (or the directory with `test_snapshots`) to `report`.
+
+### `is a version N map; this sorocov reads version M`
+
+The map was written by a different sorocov version. Instrument again with the version you report with.
+
+### `line coverage X% is below --fail-under Y%`
+
+Coverage dropped below your threshold. The summary above the message lists the uncovered lines.
