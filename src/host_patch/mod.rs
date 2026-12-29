@@ -238,6 +238,17 @@ mod tests {
     }
 
     #[test]
+    fn spots_flags_that_refuse_lock_changes() {
+        let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(
+            conflicting_flag(&args(&["-p", "x", "--locked"])),
+            Some("--locked")
+        );
+        assert_eq!(conflicting_flag(&args(&["--frozen"])), Some("--frozen"));
+        assert_eq!(conflicting_flag(&args(&["--offline", "-q"])), None);
+    }
+
+    #[test]
     fn reports_a_missing_anchor() {
         assert!(patch_source("fn f() {}").is_err());
     }
