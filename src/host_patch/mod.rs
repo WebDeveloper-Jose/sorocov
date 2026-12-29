@@ -348,6 +348,22 @@ mod tests {
     }
 
     #[test]
+    fn restores_a_lock_left_by_an_interrupted_run() {
+        let dir = scratch("restore");
+        let work = dir.join("target/sorocov");
+        std::fs::create_dir_all(&work).unwrap();
+        std::fs::write(dir.join("Cargo.lock"), "patched").unwrap();
+        std::fs::write(work.join(LOCK_BACKUP), "original").unwrap();
+        assert!(restore_backup(&dir, &work).unwrap());
+        assert_eq!(
+            std::fs::read_to_string(dir.join("Cargo.lock")).unwrap(),
+            "original"
+        );
+        assert!(!restore_backup(&dir, &work).unwrap());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn reports_a_missing_anchor() {
         assert!(patch_source("fn f() {}").is_err());
     }
