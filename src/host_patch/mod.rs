@@ -202,6 +202,10 @@ pub fn prepare_patched_host(workspace: &Path, dir: &Path) -> Result<PathBuf> {
     Ok(dest)
 }
 
+/// Where `run_tests` keeps the original `Cargo.lock`, under
+/// `target/sorocov`.
+const LOCK_BACKUP: &str = "Cargo.lock.orig";
+
 /// Cargo flags that refuse any `Cargo.lock` change. Pointing cargo at the
 /// patched host changes the lock file for the length of the run.
 fn conflicting_flag(args: &[String]) -> Option<&str> {
@@ -241,6 +245,10 @@ pub fn run_tests(run: &TestRun) -> Result<bool> {
 
     let lock_path = root.join("Cargo.lock");
     let lock = std::fs::read(&lock_path)?;
+    // If the run is interrupted (Ctrl-C stops sorocov along with cargo),
+    // the next run puts this back.
+    let backup = work.join(LOCK_BACKUP);
+    std::fs::write(&backup, &lock).context("backing up Cargo.lock")?;
     let host_path = host.to_string_lossy().replace('\\', "/");
     let mut cmd = Command::new("cargo");
     cmd.arg("test")
