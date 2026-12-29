@@ -134,10 +134,17 @@ pub fn workspace_root(dir: &Path) -> Result<PathBuf> {
         );
     }
     let manifest = PathBuf::from(String::from_utf8_lossy(&out.stdout).trim());
-    manifest
+    let root = manifest
         .parent()
         .map(Path::to_path_buf)
-        .context("cargo locate-project printed an empty path")
+        .context("cargo locate-project printed an empty path")?;
+    if !root.join("Cargo.lock").is_file() {
+        bail!(
+            "{} has no Cargo.lock; run `cargo generate-lockfile` there first",
+            root.display()
+        );
+    }
+    Ok(root)
 }
 
 /// What the marker file in a patched copy holds: a hash of everything
