@@ -206,6 +206,20 @@ pub fn prepare_patched_host(workspace: &Path, dir: &Path) -> Result<PathBuf> {
 /// `target/sorocov`.
 const LOCK_BACKUP: &str = "Cargo.lock.orig";
 
+/// Puts back a `Cargo.lock` saved by a run that didn't finish. Returns
+/// whether there was one.
+fn restore_backup(root: &Path, work: &Path) -> Result<bool> {
+    let backup = work.join(LOCK_BACKUP);
+    let Ok(saved) = std::fs::read(&backup) else {
+        return Ok(false);
+    };
+    std::fs::write(root.join("Cargo.lock"), saved)
+        .context("restoring Cargo.lock from an interrupted run")?;
+    std::fs::remove_file(&backup)?;
+    eprintln!("restored Cargo.lock from an interrupted sorocov run");
+    Ok(true)
+}
+
 /// Cargo flags that refuse any `Cargo.lock` change. Pointing cargo at the
 /// patched host changes the lock file for the length of the run.
 fn conflicting_flag(args: &[String]) -> Option<&str> {
@@ -237,6 +251,7 @@ pub fn run_tests(run: &TestRun) -> Result<bool> {
     // host and the build live at the workspace root.
     let root = workspace_root(run.workspace)?;
     let work = root.join("target").join("sorocov");
+    restore_backup(&root, &work)?;
     let host = prepare_patched_host(&root, &work.join("host"))?;
     if let Some(parent) = run.events.parent() {
         std::fs::create_dir_all(parent)?;
